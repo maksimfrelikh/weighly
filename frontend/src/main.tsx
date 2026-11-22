@@ -151,16 +151,18 @@ function LoginScreen({
   notice,
   onForgotPassword,
   onLoginSuccess,
+  sessionRefreshing = false,
 }: {
   notice?: string | null;
   onForgotPassword: () => void;
   onLoginSuccess?: () => void;
+  sessionRefreshing?: boolean;
 }) {
   const { t } = useTranslation(['auth', 'common']);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [formError, setFormError] = useState<string | null>(null);
-  const { data: csrf, isLoading: csrfLoading, error: csrfError, refetch: refetchCsrf } = useGetCsrfTokenQuery();
+  const { data: csrf, error: csrfError, refetch: refetchCsrf } = useGetCsrfTokenQuery();
   const [login, { isLoading: loginLoading }] = useLoginMutation();
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -191,7 +193,6 @@ function LoginScreen({
         csrfToken: csrfData.csrfToken,
         csrfHeaderName: csrfData.headerName,
       }).unwrap();
-      setPassword('');
       onLoginSuccess?.();
     } catch (error) {
       const message = error && typeof error === 'object' && 'message' in error
@@ -245,8 +246,8 @@ function LoginScreen({
           </div>
         )}
 
-        <button type="submit" disabled={csrfLoading || loginLoading}>
-          {loginLoading ? t('login.submitting') : t('login.submit')}
+        <button type="submit" disabled={loginLoading || sessionRefreshing}>
+          {loginLoading || sessionRefreshing ? t('login.submitting') : t('login.submit')}
         </button>
       </form>
       <p className="login-help-note">
@@ -402,7 +403,7 @@ function AcceptInviteScreen({
   const [password, setPassword] = useState('');
   const [passwordConfirm, setPasswordConfirm] = useState('');
   const [formError, setFormError] = useState<string | null>(null);
-  const { data: csrf, isLoading: csrfLoading, error: csrfError, refetch: refetchCsrf } = useGetCsrfTokenQuery();
+  const { data: csrf, error: csrfError, refetch: refetchCsrf } = useGetCsrfTokenQuery();
   const [acceptInvite, { isLoading: acceptLoading }] = useAcceptInviteMutation();
 
   useEffect(removeAuthTokenFromUrl, []);
@@ -448,7 +449,7 @@ function AcceptInviteScreen({
   }
 
   const csrfErrorMessage = csrfError && 'message' in csrfError ? csrfError.message : null;
-  const submitDisabled = csrfLoading || acceptLoading || !inviteToken;
+  const submitDisabled = acceptLoading || !inviteToken;
 
   return (
     <AuthLayout titleId="accept-invite-title">
@@ -539,7 +540,7 @@ function PasswordResetRequestScreen({ onBackToLogin }: { onBackToLogin: () => vo
   const [email, setEmail] = useState('');
   const [formError, setFormError] = useState<string | null>(null);
   const [submittedEmail, setSubmittedEmail] = useState<string | null>(null);
-  const { data: csrf, isLoading: csrfLoading, error: csrfError, refetch: refetchCsrf } = useGetCsrfTokenQuery();
+  const { data: csrf, error: csrfError, refetch: refetchCsrf } = useGetCsrfTokenQuery();
   const [requestPasswordReset, { isLoading: requestLoading }] = useRequestPasswordResetMutation();
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -624,7 +625,7 @@ function PasswordResetRequestScreen({ onBackToLogin }: { onBackToLogin: () => vo
           </div>
         )}
 
-        <button type="submit" disabled={csrfLoading || requestLoading}>
+        <button type="submit" disabled={requestLoading}>
           {requestLoading ? t('passwordResetRequest.submitting') : t('passwordResetRequest.submit')}
         </button>
       </form>
@@ -645,7 +646,7 @@ function PasswordResetConfirmScreen({
   const [password, setPassword] = useState('');
   const [passwordConfirm, setPasswordConfirm] = useState('');
   const [formError, setFormError] = useState<string | null>(null);
-  const { data: csrf, isLoading: csrfLoading, error: csrfError, refetch: refetchCsrf } = useGetCsrfTokenQuery();
+  const { data: csrf, error: csrfError, refetch: refetchCsrf } = useGetCsrfTokenQuery();
   const [confirmPasswordReset, { isLoading: confirmLoading }] = useConfirmPasswordResetMutation();
 
   useEffect(removeAuthTokenFromUrl, []);
@@ -691,7 +692,7 @@ function PasswordResetConfirmScreen({
   }
 
   const csrfErrorMessage = csrfError && 'message' in csrfError ? csrfError.message : null;
-  const submitDisabled = csrfLoading || confirmLoading || !resetToken;
+  const submitDisabled = confirmLoading || !resetToken;
 
   return (
     <AuthLayout titleId="password-reset-confirm-title">
@@ -3920,7 +3921,7 @@ function App() {
   const passwordResetRequestRouteActive = isPasswordResetRequestPath(pathname);
   const passwordResetConfirmRouteActive = isPasswordResetConfirmPath(pathname);
   const publicAuthRouteActive = acceptInviteRouteActive || passwordResetRequestRouteActive || passwordResetConfirmRouteActive;
-  const { data: session, isLoading, isFetching, error } = useGetSessionQuery(undefined, {
+  const { data: session, isLoading, isFetching } = useGetSessionQuery(undefined, {
     skip: publicAuthRouteActive,
   });
   const hasActiveSession = Boolean(session?.user);
@@ -3978,12 +3979,11 @@ function App() {
     );
   }
 
-  if (isLoading || (isFetching && !session && !error)) {
+  if (isLoading) {
     return (
-      <AuthLayout titleId="session-check-title">
-        <h1 id="session-check-title">{t('login.sessionCheck.title')}</h1>
-        <p className="description">{t('login.sessionCheck.description')}</p>
-      </AuthLayout>
+      <main className="auth-shell" aria-busy="true">
+        <p className="session-check-status" role="status">{t('login.sessionCheck.title')}</p>
+      </main>
     );
   }
 
@@ -3993,6 +3993,7 @@ function App() {
         notice={loginNotice}
         onForgotPassword={routeToPasswordResetRequest}
         onLoginSuccess={clearLoginNoticeAfterLogin}
+        sessionRefreshing={isFetching}
       />
     );
   }
@@ -4003,7 +4004,7 @@ function App() {
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <Provider store={store}>
-      <Suspense fallback={<div className="app-shell"><div className="status status-loading">{i18n.t('states.loading', { ns: 'common' })}</div></div>}>
+      <Suspense fallback={<main className="auth-shell" aria-busy="true" />}>
         <App />
       </Suspense>
     </Provider>
