@@ -279,7 +279,7 @@ export class AuthService {
   }
 
   async createInvite(input: CreateInviteInput, actorUserId: string | undefined, context: RequestContext) {
-    const email = this.requireValidInviteEmail(input.email);
+    const email = this.requireValidEmail(input.email);
     const emailNormalized = this.normalizeEmail(email);
     const role = this.requireRole(input.role);
     const expiresAt = this.requireDate(input.expiresAt, 'expiresAt');
@@ -449,7 +449,7 @@ export class AuthService {
   }
 
   async requestPasswordReset(emailInput: string, context: RequestContext, locale?: EmailLocale) {
-    const email = this.requireEmail(emailInput);
+    const email = this.requireValidEmail(emailInput);
     const emailNormalized = this.normalizeEmail(email);
     const now = new Date();
     const expiresAt = new Date(now.getTime() + this.appConfig.passwordResetTokenTtlMinutes * 60 * 1000);
@@ -707,17 +707,7 @@ export class AuthService {
     });
   }
 
-  private requireEmail(email: string): string {
-    const trimmedEmail = typeof email === 'string' ? email.trim() : '';
-    const normalizedEmail = this.normalizeEmail(trimmedEmail);
-    if (!normalizedEmail || !normalizedEmail.includes('@')) {
-      throw new BadRequestException(this.i18n.t('errors.auth.invalidEmail'));
-    }
-
-    return trimmedEmail;
-  }
-
-  private requireValidInviteEmail(email: string): string {
+  private requireValidEmail(email: string): string {
     const trimmedEmail = typeof email === 'string' ? email.trim() : '';
     const result = validateInviteEmail(trimmedEmail);
     if (!result.valid) {

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
-import { UnauthorizedException } from '@nestjs/common';
+import { BadRequestException, UnauthorizedException } from '@nestjs/common';
 
 // AuthService uses @Injectable() + parameter properties that node's
 // TypeScript strip-only test runner cannot parse, so we import the
@@ -119,4 +119,24 @@ describe('AuthService.getCurrentSession — lang parameter threading for guard-s
       'second arg must be omitted so nestjs-i18n falls back to I18nContext',
     );
   });
+});
+
+describe('AuthService.requestPasswordReset — email format', () => {
+  for (const email of ['', 'admin', 'admin@', 'admin@example', 'admin@example..com', 'ad min@example.com']) {
+    it(`rejects ${JSON.stringify(email)} with BadRequestException before touching the database`, async () => {
+      const calls: TCall[] = [];
+      const service = buildService(makeI18n(calls));
+
+      await assert.rejects(
+        () => service.requestPasswordReset(email, { ip: null, userAgent: null } as never),
+        (err: unknown) => {
+          assert.ok(err instanceof BadRequestException, 'should be BadRequestException');
+          return true;
+        },
+      );
+
+      assert.equal(calls.length, 1);
+      assert.equal(calls[0]!.key, 'errors.auth.invalidEmail');
+    });
+  }
 });

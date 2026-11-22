@@ -6,6 +6,7 @@ import { store } from './app/store';
 import './i18n';
 import i18n, { normalizeLocale } from './i18n';
 import { LanguageSwitcher } from './i18n/LanguageSwitcher';
+import { isValidEmail, looksLikeEmail } from './features/auth/emailFormat';
 import {
   backendApi,
   clearProtectedClientState,
@@ -172,6 +173,11 @@ function LoginScreen({
       return;
     }
 
+    if (!looksLikeEmail(trimmedEmail)) {
+      setFormError(t('login.errors.invalidEmail'));
+      return;
+    }
+
     const csrfData = csrf ?? (await refetchCsrf()).data;
     if (!csrfData) {
       setFormError(t('login.errors.csrf'));
@@ -213,7 +219,7 @@ function LoginScreen({
           </div>
         )}
 
-        <form className="login-form" onSubmit={handleSubmit}>
+        <form className="login-form" noValidate onSubmit={handleSubmit}>
           <label>
             {t('login.emailLabel')}
             <input
@@ -481,7 +487,7 @@ function PasswordResetRequestScreen({ onBackToLogin }: { onBackToLogin: () => vo
     setSubmitted(false);
 
     const trimmedEmail = email.trim();
-    if (!trimmedEmail) {
+    if (!isValidEmail(trimmedEmail)) {
       setFormError(t('passwordResetRequest.errors.invalidEmail'));
       return;
     }
@@ -523,7 +529,7 @@ function PasswordResetRequestScreen({ onBackToLogin }: { onBackToLogin: () => vo
           </div>
         )}
 
-        <form className="login-form" onSubmit={handleSubmit}>
+        <form className="login-form" noValidate onSubmit={handleSubmit}>
           <label>
             {t('passwordResetRequest.emailLabel')}
             <input
