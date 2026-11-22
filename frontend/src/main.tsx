@@ -204,63 +204,132 @@ function LoginScreen({
   const csrfErrorMessage = csrfError && 'message' in csrfError ? csrfError.message : null;
 
   return (
-    <main className="auth-shell">
-      <section className="login-card" aria-labelledby="login-title">
-        <div className="auth-language-row">
-          <LanguageSwitcher />
-        </div>
-        <p className="eyebrow">{t('productName', { ns: 'common' })}</p>
-        <h1 id="login-title">{t('login.title')}</h1>
-        <p className="description">{t('login.description')}</p>
+    <AuthLayout titleId="login-title">
+      <h1 id="login-title">{t('login.title')}</h1>
+      <p className="description">{t('login.description')}</p>
 
-        {notice && (
-          <div className="status status-ok" role="status">
-            {notice}
+      {notice && (
+        <div className="status status-ok" role="status">
+          {notice}
+        </div>
+      )}
+
+      <form className="login-form" noValidate onSubmit={handleSubmit}>
+        <label>
+          {t('login.emailLabel')}
+          <input
+            autoComplete="email"
+            name="email"
+            onChange={(event) => setEmail(event.target.value)}
+            placeholder={t('login.emailPlaceholder')}
+            type="email"
+            value={email}
+          />
+        </label>
+
+        <label>
+            {t('login.passwordLabel')}
+          <input
+            autoComplete="current-password"
+            name="password"
+            onChange={(event) => setPassword(event.target.value)}
+            placeholder={t('login.passwordPlaceholder')}
+            type="password"
+            value={password}
+          />
+        </label>
+
+        {(formError || csrfErrorMessage) && (
+          <div className="form-error" role="alert">
+            {formError ?? csrfErrorMessage}
           </div>
         )}
 
-        <form className="login-form" noValidate onSubmit={handleSubmit}>
-          <label>
-            {t('login.emailLabel')}
-            <input
-              autoComplete="email"
-              name="email"
-              onChange={(event) => setEmail(event.target.value)}
-              placeholder={t('login.emailPlaceholder')}
-              type="email"
-              value={email}
-            />
-          </label>
+        <button type="submit" disabled={csrfLoading || loginLoading}>
+          {loginLoading ? t('login.submitting') : t('login.submit')}
+        </button>
+      </form>
+      <p className="login-help-note">
+        <button className="link-button" type="button" onClick={onForgotPassword}>
+          {t('login.forgotPasswordLink')}
+        </button>
+      </p>
+    </AuthLayout>
+  );
+}
 
-          <label>
-              {t('login.passwordLabel')}
-            <input
-              autoComplete="current-password"
-              name="password"
-              onChange={(event) => setPassword(event.target.value)}
-              placeholder={t('login.passwordPlaceholder')}
-              type="password"
-              value={password}
-            />
-          </label>
+function AuthLayout({ children, titleId }: { children: ReactNode; titleId?: string }) {
+  const { t } = useTranslation(['auth', 'common']);
+  const productName = t('productName', { ns: 'common' });
 
-          {(formError || csrfErrorMessage) && (
-            <div className="form-error" role="alert">
-              {formError ?? csrfErrorMessage}
-            </div>
-          )}
+  return (
+    <main className="auth-shell">
+      <div className="auth-frame">
+        <aside className="auth-brand">
+          <p className="auth-wordmark">
+            {productName}
+            <span className="auth-wordmark-dot" aria-hidden="true">.</span>
+          </p>
+          <p className="auth-brand-tagline">{t('brand.tagline')}</p>
+          <div className="auth-scale-display" aria-hidden="true">
+            <p className="auth-scale-product">{t('brand.display.product')}</p>
+            <dl className="auth-scale-readouts">
+              <div>
+                <dt>{t('brand.display.weight')} <span>{t('brand.display.weightUnit')}</span></dt>
+                <dd>1.250</dd>
+              </div>
+              <div>
+                <dt>{t('brand.display.price')} <span>{t('brand.display.priceUnit')}</span></dt>
+                <dd>{t('brand.display.priceValue')}</dd>
+              </div>
+              <div>
+                <dt>{t('brand.display.total')} <span>{t('brand.display.totalUnit')}</span></dt>
+                <dd>{t('brand.display.totalValue')}</dd>
+              </div>
+            </dl>
+          </div>
+        </aside>
 
-          <button type="submit" disabled={csrfLoading || loginLoading}>
-            {loginLoading ? t('login.submitting') : t('login.submit')}
-          </button>
-        </form>
-        <p className="login-help-note">
-          <button className="link-button" type="button" onClick={onForgotPassword}>
-            {t('login.forgotPasswordLink')}
-          </button>
-        </p>
-      </section>
+        <section className="login-card" aria-labelledby={titleId}>
+          <div className="auth-card-top">
+            <p className="auth-wordmark auth-wordmark-compact">
+              {productName}
+              <span className="auth-wordmark-dot" aria-hidden="true">.</span>
+            </p>
+            <LanguageSwitcher />
+          </div>
+          {children}
+        </section>
+      </div>
     </main>
+  );
+}
+
+function AuthBackLink({ label, onClick }: { label: string; onClick: () => void }) {
+  return (
+    <p className="login-help-note">
+      <button className="link-button auth-back-link" type="button" onClick={onClick}>
+        {arrowLeftIcon()}
+        {label}
+      </button>
+    </p>
+  );
+}
+
+function arrowLeftIcon() {
+  return (
+    <svg viewBox="0 0 16 16" width="16" height="16" focusable="false" aria-hidden="true">
+      <path d="M13 8H3.5M7.5 4L3.5 8l4 4" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+function mailIcon() {
+  return (
+    <svg viewBox="0 0 24 24" width="28" height="28" focusable="false">
+      <rect x="3" y="5.5" width="18" height="13" rx="2.5" fill="none" stroke="currentColor" strokeWidth="1.6" />
+      <path d="M4 7l8 6 8-6" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
   );
 }
 
@@ -382,61 +451,53 @@ function AcceptInviteScreen({
   const submitDisabled = csrfLoading || acceptLoading || !inviteToken;
 
   return (
-    <main className="auth-shell">
-      <section className="login-card" aria-labelledby="accept-invite-title">
-        <div className="auth-language-row">
-          <LanguageSwitcher />
-        </div>
-        <p className="eyebrow">{t('productName', { ns: 'common' })}</p>
-        <h1 id="accept-invite-title">{t('acceptInvite.title')}</h1>
-        <p className="description">{t('acceptInvite.description')}</p>
+    <AuthLayout titleId="accept-invite-title">
+      <h1 id="accept-invite-title">{t('acceptInvite.title')}</h1>
+      <p className="description">{t('acceptInvite.description')}</p>
 
-        {!inviteToken && (
+      {!inviteToken && (
+        <div className="form-error" role="alert">
+          {t('acceptInvite.errors.missingToken')}
+        </div>
+      )}
+
+      <form className="login-form" onSubmit={handleSubmit}>
+        <label>
+          {t('acceptInvite.passwordLabel')}
+          <input
+            autoComplete="new-password"
+            name="password"
+            onChange={(event) => setPassword(event.target.value)}
+            placeholder={t('acceptInvite.passwordPlaceholder')}
+            type="password"
+            value={password}
+          />
+        </label>
+
+        <label>
+          {t('acceptInvite.passwordConfirmLabel')}
+          <input
+            autoComplete="new-password"
+            name="password-confirm"
+            onChange={(event) => setPasswordConfirm(event.target.value)}
+            placeholder={t('acceptInvite.passwordConfirmPlaceholder')}
+            type="password"
+            value={passwordConfirm}
+          />
+        </label>
+
+        {(formError || csrfErrorMessage) && (
           <div className="form-error" role="alert">
-            {t('acceptInvite.errors.missingToken')}
+            {formError ?? csrfErrorMessage}
           </div>
         )}
 
-        <form className="login-form" onSubmit={handleSubmit}>
-          <label>
-            {t('acceptInvite.passwordLabel')}
-            <input
-              autoComplete="new-password"
-              name="password"
-              onChange={(event) => setPassword(event.target.value)}
-              placeholder={t('acceptInvite.passwordPlaceholder')}
-              type="password"
-              value={password}
-            />
-          </label>
-
-          <label>
-            {t('acceptInvite.passwordConfirmLabel')}
-            <input
-              autoComplete="new-password"
-              name="password-confirm"
-              onChange={(event) => setPasswordConfirm(event.target.value)}
-              placeholder={t('acceptInvite.passwordConfirmPlaceholder')}
-              type="password"
-              value={passwordConfirm}
-            />
-          </label>
-
-          {(formError || csrfErrorMessage) && (
-            <div className="form-error" role="alert">
-              {formError ?? csrfErrorMessage}
-            </div>
-          )}
-
-          <button type="submit" disabled={submitDisabled}>
-            {acceptLoading ? t('acceptInvite.submitting') : t('acceptInvite.submit')}
-          </button>
-          <button className="secondary-button" type="button" onClick={onBackToLogin}>
-            {t('acceptInvite.backToLogin')}
-          </button>
-        </form>
-      </section>
-    </main>
+        <button type="submit" disabled={submitDisabled}>
+          {acceptLoading ? t('acceptInvite.submitting') : t('acceptInvite.submit')}
+        </button>
+      </form>
+      <AuthBackLink label={t('acceptInvite.backToLogin')} onClick={onBackToLogin} />
+    </AuthLayout>
   );
 }
 
@@ -477,14 +538,13 @@ function PasswordResetRequestScreen({ onBackToLogin }: { onBackToLogin: () => vo
   const { t } = useTranslation(['auth', 'common', 'validation']);
   const [email, setEmail] = useState('');
   const [formError, setFormError] = useState<string | null>(null);
-  const [submitted, setSubmitted] = useState(false);
+  const [submittedEmail, setSubmittedEmail] = useState<string | null>(null);
   const { data: csrf, isLoading: csrfLoading, error: csrfError, refetch: refetchCsrf } = useGetCsrfTokenQuery();
   const [requestPasswordReset, { isLoading: requestLoading }] = useRequestPasswordResetMutation();
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setFormError(null);
-    setSubmitted(false);
 
     const trimmedEmail = email.trim();
     if (!isValidEmail(trimmedEmail)) {
@@ -505,7 +565,7 @@ function PasswordResetRequestScreen({ onBackToLogin }: { onBackToLogin: () => vo
         csrfToken: csrfData.csrfToken,
         csrfHeaderName: csrfData.headerName,
       }).unwrap();
-      setSubmitted(true);
+      setSubmittedEmail(trimmedEmail);
     } catch (error) {
       setFormError(passwordResetRequestErrorMessage(error));
     }
@@ -513,50 +573,63 @@ function PasswordResetRequestScreen({ onBackToLogin }: { onBackToLogin: () => vo
 
   const csrfErrorMessage = csrfError && 'message' in csrfError ? csrfError.message : null;
 
-  return (
-    <main className="auth-shell">
-      <section className="login-card" aria-labelledby="password-reset-request-title">
-        <div className="auth-language-row">
-          <LanguageSwitcher />
+  if (submittedEmail) {
+    return (
+      <AuthLayout titleId="password-reset-request-title">
+        <div className="auth-sent">
+          <span className="auth-sent-icon" aria-hidden="true">{mailIcon()}</span>
+          <h1 id="password-reset-request-title">{t('passwordResetRequest.submittedTitle')}</h1>
+          <p className="description" role="status">
+            <Trans
+              t={t}
+              i18nKey="passwordResetRequest.submittedNotice"
+              values={{ email: submittedEmail }}
+              components={{ strong: <strong /> }}
+            />
+          </p>
+          <button type="button" onClick={onBackToLogin}>
+            {t('passwordResetRequest.backToLogin')}
+          </button>
+          <p className="login-help-note">
+            <button className="link-button" type="button" onClick={() => setSubmittedEmail(null)}>
+              {t('passwordResetRequest.useAnotherEmail')}
+            </button>
+          </p>
         </div>
-        <p className="eyebrow">{t('productName', { ns: 'common' })}</p>
-        <h1 id="password-reset-request-title">{t('passwordResetRequest.title')}</h1>
-        <p className="description">{t('passwordResetRequest.description')}</p>
+      </AuthLayout>
+    );
+  }
 
-        {submitted && (
-          <div className="status status-ok" role="status">
-            {t('passwordResetRequest.submittedNotice')}
+  return (
+    <AuthLayout titleId="password-reset-request-title">
+      <h1 id="password-reset-request-title">{t('passwordResetRequest.title')}</h1>
+      <p className="description">{t('passwordResetRequest.description')}</p>
+
+      <form className="login-form" noValidate onSubmit={handleSubmit}>
+        <label>
+          {t('passwordResetRequest.emailLabel')}
+          <input
+            autoComplete="email"
+            name="email"
+            onChange={(event) => setEmail(event.target.value)}
+            placeholder={t('passwordResetRequest.emailPlaceholder')}
+            type="email"
+            value={email}
+          />
+        </label>
+
+        {(formError || csrfErrorMessage) && (
+          <div className="form-error" role="alert">
+            {formError ?? csrfErrorMessage}
           </div>
         )}
 
-        <form className="login-form" noValidate onSubmit={handleSubmit}>
-          <label>
-            {t('passwordResetRequest.emailLabel')}
-            <input
-              autoComplete="email"
-              name="email"
-              onChange={(event) => setEmail(event.target.value)}
-              placeholder={t('passwordResetRequest.emailPlaceholder')}
-              type="email"
-              value={email}
-            />
-          </label>
-
-          {(formError || csrfErrorMessage) && (
-            <div className="form-error" role="alert">
-              {formError ?? csrfErrorMessage}
-            </div>
-          )}
-
-          <button type="submit" disabled={csrfLoading || requestLoading}>
-            {requestLoading ? t('passwordResetRequest.submitting') : t('passwordResetRequest.submit')}
-          </button>
-          <button className="secondary-button" type="button" onClick={onBackToLogin}>
-            {t('passwordResetRequest.backToLogin')}
-          </button>
-        </form>
-      </section>
-    </main>
+        <button type="submit" disabled={csrfLoading || requestLoading}>
+          {requestLoading ? t('passwordResetRequest.submitting') : t('passwordResetRequest.submit')}
+        </button>
+      </form>
+      <AuthBackLink label={t('passwordResetRequest.backToLogin')} onClick={onBackToLogin} />
+    </AuthLayout>
   );
 }
 
@@ -621,61 +694,53 @@ function PasswordResetConfirmScreen({
   const submitDisabled = csrfLoading || confirmLoading || !resetToken;
 
   return (
-    <main className="auth-shell">
-      <section className="login-card" aria-labelledby="password-reset-confirm-title">
-        <div className="auth-language-row">
-          <LanguageSwitcher />
-        </div>
-        <p className="eyebrow">{t('productName', { ns: 'common' })}</p>
-        <h1 id="password-reset-confirm-title">{t('passwordResetConfirm.title')}</h1>
-        <p className="description">{t('passwordResetConfirm.description')}</p>
+    <AuthLayout titleId="password-reset-confirm-title">
+      <h1 id="password-reset-confirm-title">{t('passwordResetConfirm.title')}</h1>
+      <p className="description">{t('passwordResetConfirm.description')}</p>
 
-        {!resetToken && (
+      {!resetToken && (
+        <div className="form-error" role="alert">
+          {t('passwordResetConfirm.errors.missingToken')}
+        </div>
+      )}
+
+      <form className="login-form" onSubmit={handleSubmit}>
+        <label>
+          {t('passwordResetConfirm.passwordLabel')}
+          <input
+            autoComplete="new-password"
+            name="password"
+            onChange={(event) => setPassword(event.target.value)}
+            placeholder={t('passwordResetConfirm.passwordPlaceholder')}
+            type="password"
+            value={password}
+          />
+        </label>
+
+        <label>
+          {t('passwordResetConfirm.passwordConfirmLabel')}
+          <input
+            autoComplete="new-password"
+            name="password-confirm"
+            onChange={(event) => setPasswordConfirm(event.target.value)}
+            placeholder={t('passwordResetConfirm.passwordConfirmPlaceholder')}
+            type="password"
+            value={passwordConfirm}
+          />
+        </label>
+
+        {(formError || csrfErrorMessage) && (
           <div className="form-error" role="alert">
-            {t('passwordResetConfirm.errors.missingToken')}
+            {formError ?? csrfErrorMessage}
           </div>
         )}
 
-        <form className="login-form" onSubmit={handleSubmit}>
-          <label>
-            {t('passwordResetConfirm.passwordLabel')}
-            <input
-              autoComplete="new-password"
-              name="password"
-              onChange={(event) => setPassword(event.target.value)}
-              placeholder={t('passwordResetConfirm.passwordPlaceholder')}
-              type="password"
-              value={password}
-            />
-          </label>
-
-          <label>
-            {t('passwordResetConfirm.passwordConfirmLabel')}
-            <input
-              autoComplete="new-password"
-              name="password-confirm"
-              onChange={(event) => setPasswordConfirm(event.target.value)}
-              placeholder={t('passwordResetConfirm.passwordConfirmPlaceholder')}
-              type="password"
-              value={passwordConfirm}
-            />
-          </label>
-
-          {(formError || csrfErrorMessage) && (
-            <div className="form-error" role="alert">
-              {formError ?? csrfErrorMessage}
-            </div>
-          )}
-
-          <button type="submit" disabled={submitDisabled}>
-            {confirmLoading ? t('passwordResetConfirm.submitting') : t('passwordResetConfirm.submit')}
-          </button>
-          <button className="secondary-button" type="button" onClick={onBackToLogin}>
-            {t('passwordResetConfirm.backToLogin')}
-          </button>
-        </form>
-      </section>
-    </main>
+        <button type="submit" disabled={submitDisabled}>
+          {confirmLoading ? t('passwordResetConfirm.submitting') : t('passwordResetConfirm.submit')}
+        </button>
+      </form>
+      <AuthBackLink label={t('passwordResetConfirm.backToLogin')} onClick={onBackToLogin} />
+    </AuthLayout>
   );
 }
 
@@ -3915,16 +3980,10 @@ function App() {
 
   if (isLoading || (isFetching && !session && !error)) {
     return (
-      <main className="app-shell">
-        <section className="card">
-          <div className="auth-language-row">
-            <LanguageSwitcher />
-          </div>
-          <p className="eyebrow">{t('productName', { ns: 'common' })}</p>
-          <h1>{t('login.sessionCheck.title')}</h1>
-          <div className="status status-loading">{t('login.sessionCheck.description')}</div>
-        </section>
-      </main>
+      <AuthLayout titleId="session-check-title">
+        <h1 id="session-check-title">{t('login.sessionCheck.title')}</h1>
+        <p className="description">{t('login.sessionCheck.description')}</p>
+      </AuthLayout>
     );
   }
 

@@ -26,17 +26,23 @@ describe('LanguageSwitcher', () => {
   it('switches language and persists the selection to localStorage', async () => {
     renderSwitcher();
 
-    const select = screen.getByRole('combobox') as HTMLSelectElement;
-    expect(select.value).toBe('ru');
+    const russian = screen.getByRole('button', { name: 'Русский' });
+    const english = screen.getByRole('button', { name: 'English' });
+    expect(russian.getAttribute('aria-pressed')).toBe('true');
+    expect(english.getAttribute('aria-pressed')).toBe('false');
 
-    fireEvent.change(select, { target: { value: 'en' } });
+    fireEvent.click(english);
 
     await waitFor(() => {
       expect(i18n.resolvedLanguage).toBe('en');
     });
     expect(window.localStorage.getItem(LOCALE_STORAGE_KEY)).toBe('en');
+    await waitFor(() => {
+      expect(english.getAttribute('aria-pressed')).toBe('true');
+    });
+    expect(russian.getAttribute('aria-pressed')).toBe('false');
 
-    fireEvent.change(select, { target: { value: 'ru' } });
+    fireEvent.click(russian);
     await waitFor(() => {
       expect(i18n.resolvedLanguage).toBe('ru');
     });
