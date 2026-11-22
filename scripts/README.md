@@ -12,6 +12,7 @@ for anything that needs setup beyond `./scripts/<name>.sh`.
 | `deploy-staging.sh` | Build / start / stop / restart the staging compose stack. |
 | `docker-prune.sh` | Weekly Docker build-cache + image retention pruning (see below). |
 | `docker-prune.cron` | Cron snippet that invokes `docker-prune.sh` on a weekly schedule. |
+| `refresh-images.sh` | Nightly: rebuild when a runtime base image moved, follow `postgres:18-alpine`, roll back if unhealthy. |
 | `install-hooks.sh` | Install the repo's git hooks. |
 | `openclaw-after-task-check.sh` | Post-task verification used by OpenClaw automation. |
 | `openclaw-docker-verify.sh` | Verify Docker-side state for OpenClaw automation. |
