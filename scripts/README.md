@@ -44,7 +44,8 @@ Full operator notes are in `docs/ops/postgres-backups.md`.
 
 ### What it does
 
-Runs `docker builder prune -af --filter=until=<retention>` followed by
+Runs `docker builder prune -af --filter=until=<retention>`, caps what is left with
+`docker builder prune -af --max-used-space=<cap>` (`DOCKER_PRUNE_CACHE_CAP`, default `4gb`), then
 `docker image prune -af --filter=until=<retention>` to reclaim disk space
 consumed by stale build cache and dangling/unused images. Defaults to a **7-day**
 (`168h`) retention window so genuinely-recent layers are preserved and the next

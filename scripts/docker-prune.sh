@@ -13,18 +13,22 @@
 #
 # Out of scope (intentionally NOT pruned):
 #   - Named volumes — they hold Postgres data. Never auto-prune.
-#   - Recent cache (< retention window) — keeps the very next build fast.
+#   - Recent cache (< retention window, up to the cache cap) — keeps the very next build fast.
 #
 # Exits non-zero on failure so cron-mail surfaces the error to the operator.
 
 set -euo pipefail
 
 RETENTION="${DOCKER_PRUNE_RETENTION:-168h}"
+CACHE_CAP="${DOCKER_PRUNE_CACHE_CAP:-4gb}"
 
 echo "[docker-prune] $(date -Is) starting; retention=${RETENTION}"
 
 echo "[docker-prune] pruning build cache older than ${RETENTION}..."
 docker builder prune -af --filter="until=${RETENTION}"
+
+echo "[docker-prune] capping build cache at ${CACHE_CAP}..."
+docker builder prune -af --max-used-space="${CACHE_CAP}"
 
 echo "[docker-prune] pruning dangling/unused images older than ${RETENTION}..."
 docker image prune -af --filter="until=${RETENTION}"
