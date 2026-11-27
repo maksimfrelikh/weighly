@@ -7,8 +7,6 @@ services:
       POSTGRES_DB: ${POSTGRES_DB:-scale_admin}
       POSTGRES_USER: ${POSTGRES_USER:-scale_admin}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required — copy .env.example to .env and populate it before running compose}
-    ports:
-      - "127.0.0.1:5432:5432"
     volumes:
       # postgres:18 moved PGDATA under /var/lib/postgresql/<major>/docker, so the volume mounts one
       # level up; the pre-18 cluster stays in the old `postgres_data` volume for a rollback.
@@ -52,6 +50,13 @@ services:
       - "127.0.0.1:3000:3000"
     volumes:
       - scale_admin_uploads:/app/uploads
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
     depends_on:
       postgres:
         condition: service_healthy

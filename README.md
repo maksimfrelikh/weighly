@@ -49,7 +49,9 @@ Services:
 
 Frontend: http://localhost:5173
 Backend health: http://localhost:3000/api/health
-PostgreSQL: localhost:5432
+PostgreSQL: not published on the host. For host access (backend/.env.example, psql) add a local
+docker-compose.override.yml with `ports: ["127.0.0.1:5432:5432"]` under `postgres` and run compose
+without `-f`; the file stays uncommitted (see below).
 
 The repository intentionally uses the default Compose file for deterministic verification:
 
