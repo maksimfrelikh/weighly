@@ -39,8 +39,8 @@ fi
 tmp="$(mktemp -d -t scale-admin-gitleaks-tests.XXXXXX)"
 trap 'rm -rf "$tmp"' EXIT
 
-cp -r "${tests_dir}/positive" "${tmp}/positive"
-cp -r "${tests_dir}/negative" "${tmp}/negative"
+cp -R "${tests_dir}/positive" "${tmp}/positive"
+cp -R "${tests_dir}/negative" "${tmp}/negative"
 
 fail=0
 
